@@ -60,9 +60,9 @@ public class AssignUserRolesTest : BaseIntegrationTest
             const string jsonBody = "{\"roles\": null}";
             using var content = new StringContent(jsonBody, Encoding.UTF8, "application/json");
             var response = await _client.PostAsync("/api/v1/admin/users/123/roles", content);
-            
+
             Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-            
+
             var responseText = await response.Content.ReadAsStringAsync();
             Assert.Contains("The Roles field is required", responseText);
         }
@@ -117,7 +117,7 @@ public class AssignUserRolesTest : BaseIntegrationTest
                     Roles = ["admin"]
                 });
 
-            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
         }
 
         // Case 2: Assign same role again
@@ -129,7 +129,7 @@ public class AssignUserRolesTest : BaseIntegrationTest
                     Roles = ["admin"]
                 });
 
-            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
         }
 
         // Case 3: Upper/lower case shouldn't matter
@@ -141,7 +141,7 @@ public class AssignUserRolesTest : BaseIntegrationTest
                     Roles = ["Admin"]
                 });
 
-            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
         }
 
         // Case 4: Surrounding whitespaces should not matter
@@ -153,9 +153,9 @@ public class AssignUserRolesTest : BaseIntegrationTest
                     Roles = ["  Admin "]
                 });
 
-            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
         }
-        
+
         // Case 5: Duplications are ignored
         {
             var response = await _client.PostAsJsonAsync(
@@ -165,7 +165,7 @@ public class AssignUserRolesTest : BaseIntegrationTest
                     Roles = ["admin", "admin"]
                 });
 
-            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
         }
     }
 }
