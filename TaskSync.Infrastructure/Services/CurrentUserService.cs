@@ -1,11 +1,13 @@
 using System.Security.Claims;
 
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 
 using TaskSync.Domain.Shared;
 using TaskSync.Domain.User;
+using TaskSync.Infrastructure.Entities;
 
 namespace TaskSync.Infrastructure.Services;
 
@@ -16,17 +18,20 @@ public class CurrentUserService : ICurrentUserService
     private readonly IUserRepository _userRepository;
     private readonly IConfiguration _config;
     private readonly ILogger<CurrentUserService> _logger;
+    private readonly UserManager<UserEntity> _userManager;
     
     public CurrentUserService(
         IHttpContextAccessor httpContextAccessor, 
         IUserService userService, 
         IUserRepository userRepository, 
         IConfiguration config,
+        UserManager<UserEntity> userManager,
         ILogger<CurrentUserService> logger)
     {
         _httpContextAccessor = httpContextAccessor;
         _userService = userService;
         _userRepository = userRepository;
+        _userManager = userManager;
         _config = config;
         _logger = logger;
     }
@@ -72,9 +77,34 @@ public class CurrentUserService : ICurrentUserService
             return await GetCurrentUserAsync(_httpContextAccessor.HttpContext.User);
         }
 
-        return Result<User>.Fail(ResultCodes.ResultCodeNoPermissions, "Not authenticated or no HTTP Context");  
+        return Result<User>.Fail(ResultCodes.ResultCodeNoPermissions, "Not authenticated or no HTTP Context");
     }
-    
+
+    public async Task<Result<User>> GetCurrentUserWithRolesAsync()
+    {
+        // load current user to get the ID
+        var currentUser = await GetCurrentUserAsync();
+        if (currentUser is { Value: not null, Success: false })
+        {
+            _logger.LogWarning("Current user not found by service although authorized");
+            return Result<User>.Fail(
+                ResultCodes.ResultCodeResourceNotFound, "Current user not found");
+        }
+
+        // read current user roles
+        var currentUserFromUserManager = await _userManager.FindByIdAsync(currentUser.Value!.Id);
+        if (currentUserFromUserManager == null)
+        {
+            _logger.LogWarning("Current user not found by user manager although authorized");
+            return Result<User>.Fail(
+                ResultCodes.ResultCodeResourceNotFound, "Current user not found");
+        }
+        
+        var roles = await _userManager.GetRolesAsync(currentUserFromUserManager);
+        currentUser.Value.Roles = roles;
+        return Result<User>.Ok(currentUser.Value);
+    }
+
     public async Task<Result<string>> ChangeLanguageAsync(string language)
     {
         if (string.IsNullOrWhiteSpace(language))

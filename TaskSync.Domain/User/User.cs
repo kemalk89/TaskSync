@@ -13,4 +13,8 @@ public class User
     /// The selected language of the user. Example values: "de" or "en"
     /// </summary>
     public string? SelectedLanguage { get; set; }
+    /// <summary>
+    /// List of roles the user belongs to. 
+    /// </summary>
+    public IList<string>? Roles { get; set;}
 }

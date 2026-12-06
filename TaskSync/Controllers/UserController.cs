@@ -28,7 +28,7 @@ public class UserController : ControllerBase
         IUserRepository userRepository,
         IExternalUserRepository externalUserRepository,
         ICurrentUserService currentUserService,
-        ILogger<UserController> logger, 
+        ILogger<UserController> logger,
         IHttpContextAccessor httpContextAccessor)
     {
         _userService = userService;
@@ -54,14 +54,14 @@ public class UserController : ControllerBase
             _logger.LogError("Current user has no claim '{NameIdentifier}'. Cannot sync external user.", ClaimTypes.NameIdentifier);
             return Conflict("No claim '" + ClaimTypes.NameIdentifier + "' exists associated with authenticated user");
         }
-        
+
         var userFromExternalIdP = await _externalUserRepository.FindUserByIdFromExternalSourceAsync(currentUserNameIdentifier);
         if (userFromExternalIdP == null)
         {
             _logger.LogWarning("Unable to find current user in external data source");
             return NotFound("Unable to find current user in external data source");
         }
-        
+
         var user = await _userRepository.FindUserByEmailAsync(userFromExternalIdP.Email);
         if (user == null)
         {
@@ -115,30 +115,5 @@ public class UserController : ControllerBase
         }
 
         return Ok(result.Value);
-    }
-
-    [HttpGet]
-    [Route("current-user")]
-    public async Task<ActionResult<User>> GetCurrentUser()
-    {
-        var result = await _currentUserService.GetCurrentUserAsync();
-
-        return Ok(result);
-    }
-
-    [Authorize(Roles = "admin")]
-    [HttpPost]
-    [Route("addRole")]
-    public async Task AddRole([FromBody] UserRoleRequest request)
-    {
-        throw new NotImplementedException();
-    }
-
-    [Authorize(Roles = "admin")]
-    [HttpDelete]
-    [Route("removeRole")]
-    public async Task RemoveRole([FromRoute] UserRoleRequest request)
-    {
-        throw new NotImplementedException();
     }
 }

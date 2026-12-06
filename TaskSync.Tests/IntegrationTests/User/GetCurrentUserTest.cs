@@ -1,13 +1,14 @@
-using System.Net;
 using System.Net.Http.Json;
 
-using DomainUser = TaskSync.Domain.User.User;
+using Microsoft.AspNetCore.Identity;
+
+using TaskSync.Controllers.Response;
 
 namespace TaskSync.Tests.IntegrationTests.User;
 
 public class GetCurrentUserTest : BaseIntegrationTest
 {
-    private const string CurrentUserEndpoint = "/api/user/current-user";
+    private const string CurrentUserEndpoint = "/api/v1/users/current-user";
 
     public GetCurrentUserTest(IntegrationTestWebAppFactory factory) : base(factory)
     {
@@ -24,21 +25,16 @@ public class GetCurrentUserTest : BaseIntegrationTest
     [Fact]
     public async Task GetCurrentUser_ShouldReturnCurrentUser_WhenAuthenticated()
     {
+        await SeedAsync(new IdentityUserRole<string> { RoleId = Constants.RoleIdAdmin, UserId = "6" });
         SetAuthenticatedUser();
 
-        var response = await _client.GetAsync(CurrentUserEndpoint);
+        var result = await _client.GetFromJsonAsync<UserResponse>(CurrentUserEndpoint);
 
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-
-        var result = await response.Content.ReadFromJsonAsync<CurrentUserResponse>();
         Assert.NotNull(result);
-        Assert.True(result.Success);
-        Assert.NotNull(result.Value);
-        Assert.Equal("6", result.Value.Id);
-        Assert.Equal("integration_tests|01", result.Value.ExternalUserId);
-        Assert.Equal("IntegrationTests.User1@tasksync.test", result.Value.Email);
-        Assert.Equal("Test User1", result.Value.Username);
+        Assert.Equal("6", result.Id);
+        Assert.Equal("IntegrationTests.User1@tasksync.test", result.Email);
+        Assert.Equal("Test User1", result.Username);
+        Assert.Equal("admin", Assert.Single(result.Roles ?? []));
     }
 
-    private sealed record CurrentUserResponse(bool Success, DomainUser? Value);
 }

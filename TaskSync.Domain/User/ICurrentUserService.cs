@@ -16,5 +16,10 @@ public interface ICurrentUserService
     /// </summary>
     Task<Result<User>> GetCurrentUserAsync(ClaimsPrincipal principal);
 
+    /// <summary>
+    /// Returns authenticated user including the roles.
+    /// </summary>
+    Task<Result<User>> GetCurrentUserWithRolesAsync();
+
     Task<Result<string>> ChangeLanguageAsync(string language);
 }
