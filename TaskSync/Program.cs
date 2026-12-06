@@ -24,7 +24,9 @@ using TaskSync.Extensions;
 using TaskSync.Infrastructure.Entities;
 using Microsoft.AspNetCore.Authentication;
 
+using TaskSync.Domain.Email;
 using TaskSync.Hooks;
+using TaskSync.Infrastructure.Email;
 
 var configuration = new ConfigurationBuilder()
     .SetBasePath(Directory.GetCurrentDirectory())
@@ -152,6 +154,16 @@ try
         
         options.DefaultPolicy = authPolicy;
     });
+    
+    var useDummy = builder.Configuration.GetValue<bool>("Email:UseDummy", true);
+    if (useDummy)
+    {
+        builder.Services.AddScoped<IEmailSender, DummyEmailSender>();
+    }
+    else
+    {
+        // Later, add here actual email sender service
+    }
     // end: dependency injection
     ////////////////////////////////////////////////////////////////
 
