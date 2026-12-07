@@ -137,8 +137,13 @@ public class UserRepository : IUserRepository
         return entity?.ToUser();
     }
 
-    public async Task<User?> FindUserByEmailAsync(string email)
+    public async Task<User?> FindUserByEmailAsync(string? email)
     {
+        if (string.IsNullOrWhiteSpace(email))
+        {
+            return null;
+        }
+        
         var entity = await FindByEmailAsync(email);
         return entity?.ToUser();
     }

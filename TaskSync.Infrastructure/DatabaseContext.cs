@@ -9,6 +9,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 
 using TaskSync.Infrastructure.Entities;
+using TaskSync.Infrastructure.Onboarding;
 using TaskSync.Infrastructure.Services;
 
 namespace TaskSync.Infrastructure;
@@ -22,6 +23,7 @@ public class DatabaseContext : IdentityDbContext<UserEntity>
 
     public DbSet<ProjectEntity> Projects { get; set; }
     public DbSet<SprintEntity> Sprints { get; set; }
+    public DbSet<EmailVerificationCodeEntity> EmailVerificationCodes { get; set; }
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IHostEnvironment _env;
     private readonly IConfiguration _config;

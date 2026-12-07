@@ -7,7 +7,7 @@ public interface IUserRepository
     Task<User[]> SearchUsersAsync(string searchText);
     Task<User[]> FindUsersAsync(string[] userIds);
     Task<User?> FindUserByIdAsync(string userId);
-    Task<User?> FindUserByEmailAsync(string email);
+    Task<User?> FindUserByEmailAsync(string? email);
     Task<User?> FindUserByExternalUserIdAsync(string externalUserId);
     Task<User[]> FindUsersAsync(int pageNumber, int pageSize);
     Task<string> SaveNewExternalUserAsync(User user);
