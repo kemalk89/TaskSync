@@ -24,9 +24,12 @@ using TaskSync.Extensions;
 using TaskSync.Infrastructure.Entities;
 using Microsoft.AspNetCore.Authentication;
 
+using TaskSync.BackgroundTasks;
 using TaskSync.Domain.Email;
+using TaskSync.Domain.Onboarding.StartOnboarding;
 using TaskSync.Hooks;
 using TaskSync.Infrastructure.Email;
+using TaskSync.Infrastructure.Onboarding;
 
 var configuration = new ConfigurationBuilder()
     .SetBasePath(Directory.GetCurrentDirectory())
@@ -97,6 +100,7 @@ try
     builder.Services.AddScoped<ICurrentUserService, CurrentUserService>();
 
     builder.Services.AddScoped<IPasswordHasher<UserEntity>, PasswordHasher<UserEntity>>();
+    builder.Services.AddScoped<IEmailVerificationCodeRepository, EmailVerificationCodeRepository>();
     
     builder.Services.AddValidatorsFromAssemblyContaining<CreateProjectCommandValidator>();
     builder.Services.AddCommandHandlersFromAssemblyContaining<QueryProjectCommandHandler>();
@@ -164,6 +168,9 @@ try
     {
         // Later, add here actual email sender service
     }
+    
+    builder.Services.AddHostedService<EmailVerificationCodeCleanupBackgroundService>();
+    
     // end: dependency injection
     ////////////////////////////////////////////////////////////////
 

@@ -48,6 +48,8 @@ public class DatabaseContext : IdentityDbContext<UserEntity>
     {
         base.OnModelCreating(modelBuilder);
 
+        new EmailVerificationCodeEntityConfiguration().Configure(modelBuilder.Entity<EmailVerificationCodeEntity>());
+        
         modelBuilder.Entity<ProjectEntity>()
             .HasMany<SprintEntity>()
             .WithOne()

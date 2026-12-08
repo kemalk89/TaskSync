@@ -1,5 +1,7 @@
 using FluentValidation;
 
+using Microsoft.Extensions.Logging;
+
 using TaskSync.Domain.Email;
 using TaskSync.Domain.Shared;
 using TaskSync.Domain.User;
@@ -12,24 +14,28 @@ public class StartOnboardingCommandHandler : ICommandHandler
     private readonly IEmailSender _emailSender;
     private readonly IUserRepository _userRepository;
     private readonly IEmailVerificationCodeRepository _emailVerificationCodeRepository;
+    private readonly ILogger<StartOnboardingCommandHandler> _logger;
+
     
     public StartOnboardingCommandHandler(
         IValidator<StartOnboardingCommand> validator,
         IEmailSender emailSender,
         IUserRepository userRepository,
-        IEmailVerificationCodeRepository emailVerificationCodeRepository
+        IEmailVerificationCodeRepository emailVerificationCodeRepository,
+        ILogger<StartOnboardingCommandHandler> logger
     )
     {
         _validator = validator;
         _emailSender = emailSender;
         _userRepository = userRepository;
         _emailVerificationCodeRepository = emailVerificationCodeRepository;
+        _logger = logger;
     }
 
     public async Task<Result<bool>> HandleAsync(StartOnboardingCommand command, CancellationToken cancellationToken)
     {
         // Validate command
-        var result = await _validator.ValidateAsync(command);
+        var result = await _validator.ValidateAsync(command, cancellationToken);
         if (!result.IsValid)
         {
             return Result<bool>.Fail(ResultCodes.ResultCodeValidationFailed, result);
@@ -39,13 +45,23 @@ public class StartOnboardingCommandHandler : ICommandHandler
         var foundUser = await _userRepository.FindUserByEmailAsync(command.Email);
         if (foundUser != null)
         {
-            return Result<bool>.Fail("USER_ALREADY_EXISTS");
+            return Result<bool>.Fail(OnboardingConstants.ResultCodeUserAlreadyExists);
         }
-
-        // Send email
+        
+        var existingCodes = await _emailVerificationCodeRepository
+            .FindVerificationCodesAsync(command.Email!, cancellationToken);
+        
+        if (existingCodes.Count >= 3)
+        {
+            _logger.LogInformation("Too many email verification codes requested. Await expiration time.");
+            return Result<bool>.Fail(OnboardingConstants.ResultCodeTooManyCodesRequested);
+        }
+        
+        // Generate New Verification Code
         var verificationCode = await _emailVerificationCodeRepository
             .GenerateCodeAsync(command.Email!, cancellationToken);
         
+        // Send email
         await _emailSender.SendAsync(new EmailMessage
         {
             To = command.Email!,
@@ -60,9 +76,10 @@ public class StartOnboardingCommandHandler : ICommandHandler
 public class StartOnboardingCommand
 {
     public string? Email { get; set; }
+    
 }
 
-internal class StartOnboardingCommandValidator :  AbstractValidator<StartOnboardingCommand>
+public class StartOnboardingCommandValidator :  AbstractValidator<StartOnboardingCommand>
 {
     public StartOnboardingCommandValidator()
     {
