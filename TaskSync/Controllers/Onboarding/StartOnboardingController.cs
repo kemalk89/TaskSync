@@ -7,6 +7,7 @@ using TaskSync.Domain.Shared;
 
 namespace TaskSync.Controllers.Onboarding;
 
+[Tags("Onboarding")]
 [AllowAnonymous]
 [ApiController]
 [Route("/api/v1/onboarding")]
@@ -19,6 +20,9 @@ public class StartOnboardingController : ControllerBase
         _commandHandler = commandHandler;
     }
 
+    /// <summary>
+    /// Starts the onboarding process of a new user by sending an email verification code to the email address
+    /// </summary>
     [HttpPost]
     public async Task<ActionResult> Start([FromBody] StartOnboardingCommand command, CancellationToken cancellationToken)
     {

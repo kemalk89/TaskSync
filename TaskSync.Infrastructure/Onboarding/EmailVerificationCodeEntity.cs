@@ -4,11 +4,11 @@ namespace TaskSync.Infrastructure.Onboarding;
 
 public class EmailVerificationCodeEntity
 {
-    public Guid Id { get; set; }
+    public int Id { get; set; }
     public string NormalizedEmail { get; set; } = string.Empty;
     public string CodeHash { get; set; } = string.Empty;
     public int FailedAttempts { get; set; }
-    public bool IsUsed { get; set; }
+    public bool IsVerified { get; set; }
     public DateTimeOffset ExpiresAtUtc { get; set; }
     public DateTimeOffset CreatedAtUtc { get; set; }
 
@@ -16,7 +16,10 @@ public class EmailVerificationCodeEntity
     {
         return new EmailVerificationCode
         {
-            CodeHash  = CodeHash
+            Id = Id,
+            CodeHash  = CodeHash,
+            FailedAttempts = FailedAttempts,
+            IsVerified = IsVerified
         };
     }
 }

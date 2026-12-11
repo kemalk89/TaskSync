@@ -1,5 +1,6 @@
 using FluentValidation;
 
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 
 using TaskSync.Domain.Email;
@@ -15,20 +16,21 @@ public class StartOnboardingCommandHandler : ICommandHandler
     private readonly IUserRepository _userRepository;
     private readonly IEmailVerificationCodeRepository _emailVerificationCodeRepository;
     private readonly ILogger<StartOnboardingCommandHandler> _logger;
-
+    private readonly IConfiguration _config;
     
     public StartOnboardingCommandHandler(
         IValidator<StartOnboardingCommand> validator,
         IEmailSender emailSender,
         IUserRepository userRepository,
         IEmailVerificationCodeRepository emailVerificationCodeRepository,
-        ILogger<StartOnboardingCommandHandler> logger
-    )
+        IConfiguration config,
+        ILogger<StartOnboardingCommandHandler> logger)
     {
         _validator = validator;
         _emailSender = emailSender;
         _userRepository = userRepository;
         _emailVerificationCodeRepository = emailVerificationCodeRepository;
+        _config = config;
         _logger = logger;
     }
 
@@ -51,7 +53,7 @@ public class StartOnboardingCommandHandler : ICommandHandler
         var existingCodes = await _emailVerificationCodeRepository
             .FindVerificationCodesAsync(command.Email!, cancellationToken);
         
-        if (existingCodes.Count >= 3)
+        if (existingCodes.Count >= _config.GetValue<int>("Email:MaxNumberOfCodeRequests"))
         {
             _logger.LogInformation("Too many email verification codes requested. Await expiration time.");
             return Result<bool>.Fail(OnboardingConstants.ResultCodeTooManyCodesRequested);
@@ -66,7 +68,14 @@ public class StartOnboardingCommandHandler : ICommandHandler
         {
             To = command.Email!,
             Subject = "Your verification code",
-            Body = "Your verification code is: " + verificationCode
+            Body = 
+$"""
+<p>
+    Your verification code is: 
+    
+    <code>{verificationCode}</code>
+</p>
+"""
         });
         
         return Result<bool>.Ok(true);

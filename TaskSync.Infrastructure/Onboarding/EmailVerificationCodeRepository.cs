@@ -42,15 +42,14 @@ public class EmailVerificationCodeRepository : IEmailVerificationCodeRepository
         var verificationCode = code.ToString("D6");
 
         // hash code
-        var normalizedEmail = NormalizeEmail(email);
-        var hashCode = HashCode(normalizedEmail, verificationCode);
+        var hashCode = HashCode(verificationCode);
         
         // persist
         DateTimeOffset now = DateTimeOffset.UtcNow;
         var entity = new EmailVerificationCodeEntity
         {
             CodeHash = hashCode,
-            NormalizedEmail = normalizedEmail,
+            NormalizedEmail = NormalizeEmail(email),
             CreatedAtUtc = now, 
             ExpiresAtUtc = now.AddMinutes(_configuration.GetValue<int>("Email:EmailVerificationCodeTtlInMins"))
         };
@@ -59,16 +58,40 @@ public class EmailVerificationCodeRepository : IEmailVerificationCodeRepository
         
         return verificationCode;
     }
+    
+    public string HashCode(string code)
+    {
+        byte[] data = Encoding.UTF8.GetBytes(code);
+        byte[] hashBytes = SHA256.HashData(data);
+        return Convert.ToHexString(hashBytes);
+    }
+
+    public async Task<int> IncreaseFailedAttemptAsync(int id, CancellationToken cancellationToken)
+    {
+        var updatedRows = await _dbContext.EmailVerificationCodes
+            .Where(i => i.Id == id)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(
+                code => code.FailedAttempts,
+                code => code.FailedAttempts + 1
+            ), cancellationToken);
+
+        return updatedRows;
+    }
+
+    public async Task<int> VerifyCode(int id, CancellationToken cancellationToken)
+    {
+        var updatedRows = await _dbContext.EmailVerificationCodes
+            .Where(i => i.Id == id && !i.IsVerified)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(
+                code => code.IsVerified,
+                true
+            ), cancellationToken);
+
+        return updatedRows;
+    }
 
     private string NormalizeEmail(string email)
     {
         return email.Trim().ToUpperInvariant();
-    }
-    
-    private string HashCode(string email, string code)
-    {
-        byte[] data = Encoding.UTF8.GetBytes($"{email}:{code}");
-        byte[] hashBytes = SHA256.HashData(data);
-        return Convert.ToHexString(hashBytes);
     }
 }
