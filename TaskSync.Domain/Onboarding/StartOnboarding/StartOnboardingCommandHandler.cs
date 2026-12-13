@@ -70,10 +70,18 @@ public class StartOnboardingCommandHandler : ICommandHandler
             Subject = "Your verification code",
             Body = 
 $"""
+<p>Hello {command.Email}</p>
 <p>
     Your verification code is: 
     
     <code>{verificationCode}</code>
+</p>
+<p>
+    Enter this verification code to continue your onboarding. This code will expire in 
+    {_config.GetValue<string>("Email:EmailVerificationCodeTtlInMins")} minutes.
+</p>
+<p>
+    If you didn't request this code, please ignore this email.
 </p>
 """
         });

@@ -24,19 +24,13 @@ public class DevEmailVerificationCodeController : ControllerBase
     /// <summary>
     /// Available only in Development: Gets the latest email verification code for a user.
     /// </summary>
-    [HttpPost]
+    [HttpGet]
     [ProducesResponseType<EmailVerificationCodeResponse>(StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<ActionResult<EmailVerificationCodeResponse>> Get([FromBody] EmailVerificationCodeRequest request)
+    public async Task<ActionResult<EmailVerificationCodeResponse>> Get()
     {
         if (_environment.IsDevelopment())
         {
-            if (string.IsNullOrWhiteSpace(request.Email))
-            {
-                return BadRequest();
-            }
-
             var dummyEmailSender = new DummyEmailSender();
             var code = await dummyEmailSender.GetLatestVerificationCodeAsync();
             return string.IsNullOrWhiteSpace(code)
@@ -47,7 +41,5 @@ public class DevEmailVerificationCodeController : ControllerBase
         return NotFound();
     }
 }
-
-public sealed record EmailVerificationCodeRequest(string? Email);
 
 public sealed record EmailVerificationCodeResponse(string Code);
