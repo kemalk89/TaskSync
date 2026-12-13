@@ -1,9 +1,9 @@
 using System.Net;
 using System.Net.Http.Json;
-using System.Text.RegularExpressions;
 
 using TaskSync.Domain.Onboarding.CodeVerification;
 using TaskSync.Domain.Onboarding.StartOnboarding;
+using TaskSync.Infrastructure.Email;
 
 namespace TaskSync.Tests.IntegrationTests.Onboarding;
 
@@ -58,7 +58,7 @@ public class OnboardingTest : BaseIntegrationTest
         var responseCodeVerification2 = await VerifyCodeAsync(email, code);
         Assert.Equal(HttpStatusCode.BadRequest, responseCodeVerification2.StatusCode);
         
-        var result = await responseCodeVerification.Content.ReadAsStringAsync();
+        var result = await responseCodeVerification2.Content.ReadAsStringAsync();
         Assert.Contains("EMAIL_VERIFICATION_CODE_ALREADY_VERIFIED", result);
     }
     
@@ -128,31 +128,8 @@ public class OnboardingTest : BaseIntegrationTest
 
     private async Task<string> GetLatestVerificationCodeAsync()
     {
-        // in tests, we don't have access to email -> reading the verification code hash from database
-        var emailsDirectory = AppContext.BaseDirectory + "../emails";
-        var latestFile = new DirectoryInfo(emailsDirectory)
-                             .EnumerateFiles("*", SearchOption.TopDirectoryOnly)
-                             .OrderByDescending(f => f.LastWriteTimeUtc)
-                             .FirstOrDefault()
-                         ?? throw new FileNotFoundException("No files found in the solution root directory.");
-
-        string content = await File.ReadAllTextAsync(latestFile.FullName);
-        
-       return ExtractVerificationCode(content);
-    }
-    
-    private string ExtractVerificationCode(string htmlBody)
-    {
-        var match = Regex.Match(
-            htmlBody,
-            @"<code\b[^>]*>\s*(?<code>[^<]+?)\s*</code>",
-            RegexOptions.IgnoreCase | RegexOptions.Singleline);
-
-        if (!match.Success)
-        {
-            throw new InvalidOperationException("Verification code element not found.");
-        }
-
-        return WebUtility.HtmlDecode(match.Groups["code"].Value).Trim();
+        // in tests, we don't have access to real email service -> using DummyEmailSender
+        var dummyEmailSender = new DummyEmailSender();
+        return await dummyEmailSender.GetLatestVerificationCodeAsync();
     }
 }

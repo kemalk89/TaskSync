@@ -42,7 +42,7 @@ public class CodeVerificationCommandHandler : ICommandHandler
         var lastSentCode = codes.Last();
         if (lastSentCode.IsVerified)
         {
-            return Result<bool>.Fail(OnboardingConstants.ResultCodeTooManyFailedCodeVerifications);
+            return Result<bool>.Fail(OnboardingConstants.ResultCodeEmailVerificationCodeAlreadyVerified);
         }
         
         var isValidCode = lastSentCode.CodeHash == _emailVerificationCodeRepository.HashCode(command.Code!);
