@@ -36,6 +36,18 @@ public class EmailVerificationCodeRepository : IEmailVerificationCodeRepository
         return mapped;
     }
 
+    public async Task<int> DeleteVerificationCodesAsync(string email, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(email))
+        {
+            return 0;
+        } 
+        
+        return await _dbContext.EmailVerificationCodes
+            .Where(i => i.NormalizedEmail == NormalizeEmail(email))
+            .ExecuteDeleteAsync(cancellationToken);
+    }
+
     public async Task<string> GenerateCodeAsync(string email, CancellationToken cancellationToken)
     {
         int code = RandomNumberGenerator.GetInt32(0, 1_000_000);

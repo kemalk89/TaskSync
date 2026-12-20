@@ -8,4 +8,5 @@ public class OnboardingConstants
     public const string ResultCodeInvalidCode = "EMAIL_VERIFICATION_CODE_INVALID";
     public const string ResultCodeEmailVerificationCodeAlreadyVerified = "EMAIL_VERIFICATION_CODE_ALREADY_VERIFIED";
     public const string ResultCodeNoCodesFound = "NO_CODES_FOUND";
+    public const string ResultCodeEmailVerificationCodeAlreadyExpired = "EMAIL_VERIFICATION_CODE_ALREADY_EXPIRED";
 }

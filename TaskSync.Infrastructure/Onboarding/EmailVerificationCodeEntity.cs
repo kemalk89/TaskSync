@@ -19,7 +19,8 @@ public class EmailVerificationCodeEntity
             Id = Id,
             CodeHash  = CodeHash,
             FailedAttempts = FailedAttempts,
-            IsVerified = IsVerified
+            IsVerified = IsVerified,
+            ExpiresAtUtc = ExpiresAtUtc
         };
     }
 }

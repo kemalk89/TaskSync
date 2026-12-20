@@ -5,7 +5,7 @@ public interface IEmailVerificationCodeRepository
     Task<string> GenerateCodeAsync(string email, CancellationToken cancellationToken);
     
     /// <summary>
-    /// Deletes all email verification codes and returns the number of records deleted.
+    /// Returns all email verification codes for a specific email address.
     /// The list will be sorted by date in ascending order (earliest first). Example:
     /// <code>
     /// [0] = 2026-12-07
@@ -17,6 +17,8 @@ public interface IEmailVerificationCodeRepository
     /// </summary>
     Task<IList<EmailVerificationCode>> FindVerificationCodesAsync(string email, CancellationToken cancellationToken);
 
+    Task<int> DeleteVerificationCodesAsync(string email, CancellationToken cancellationToken);
+    
     /// <summary>
     /// Increase the counter of failed attempts for an email verification code.
     /// </summary>
@@ -44,5 +46,4 @@ public interface IEmailVerificationCodeRepository
     /// <param name="code"></param>
     /// <returns></returns>
     string HashCode(string code);
-
 }

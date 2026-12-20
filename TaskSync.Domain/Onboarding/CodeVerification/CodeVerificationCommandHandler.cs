@@ -44,6 +44,11 @@ public class CodeVerificationCommandHandler : ICommandHandler
         {
             return Result<bool>.Fail(OnboardingConstants.ResultCodeEmailVerificationCodeAlreadyVerified);
         }
+
+        if (lastSentCode.HasExpired(DateTime.UtcNow))
+        {
+            return Result<bool>.Fail(OnboardingConstants.ResultCodeEmailVerificationCodeAlreadyExpired);
+        }
         
         var isValidCode = lastSentCode.CodeHash == _emailVerificationCodeRepository.HashCode(command.Code!);
         if (isValidCode)
