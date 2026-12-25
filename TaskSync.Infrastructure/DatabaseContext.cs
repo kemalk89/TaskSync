@@ -24,6 +24,9 @@ public class DatabaseContext : IdentityDbContext<UserEntity>
     public DbSet<ProjectEntity> Projects { get; set; }
     public DbSet<SprintEntity> Sprints { get; set; }
     public DbSet<EmailVerificationCodeEntity> EmailVerificationCodes { get; set; }
+    public DbSet<WorkspaceEntity> Workspaces { get; set; }
+    public DbSet<WorkspaceMembershipEntity> WorkspaceMemberships { get; set; }
+    
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IHostEnvironment _env;
     private readonly IConfiguration _config;
@@ -49,6 +52,8 @@ public class DatabaseContext : IdentityDbContext<UserEntity>
         base.OnModelCreating(modelBuilder);
 
         new EmailVerificationCodeEntityConfiguration().Configure(modelBuilder.Entity<EmailVerificationCodeEntity>());
+        new WorkspaceEntityConfiguration().Configure(modelBuilder.Entity<WorkspaceEntity>());
+        new WorkspaceMembershipEntityConfiguration().Configure(modelBuilder.Entity<WorkspaceMembershipEntity>());
         
         modelBuilder.Entity<ProjectEntity>()
             .HasMany<SprintEntity>()
@@ -73,17 +78,8 @@ public class DatabaseContext : IdentityDbContext<UserEntity>
             .OnDelete(DeleteBehavior.Cascade)
             .IsRequired(false);
 
-        // setup project member to user relation
-        modelBuilder.Entity<UserEntity>()
-            .HasMany<ProjectMemberEntity>()
-            .WithOne()
-            .HasForeignKey(e => e.UserId)
-            .IsRequired(false);
-
-        modelBuilder.Entity<UserEntity>()
-            .HasIndex(u => u.Email)
-            .IsUnique();
-
+        new UserEntityConfiguration().Configure(modelBuilder.Entity<UserEntity>());
+        
         modelBuilder.Entity<TicketEntity>()
             .HasOne(t => t.Project)
             .WithMany()

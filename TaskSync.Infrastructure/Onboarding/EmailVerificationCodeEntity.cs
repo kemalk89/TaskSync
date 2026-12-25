@@ -1,3 +1,6 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+
 using TaskSync.Domain.Onboarding.StartOnboarding;
 
 namespace TaskSync.Infrastructure.Onboarding;
@@ -22,5 +25,26 @@ public class EmailVerificationCodeEntity
             IsVerified = IsVerified,
             ExpiresAtUtc = ExpiresAtUtc
         };
+    }
+}
+
+public class EmailVerificationCodeEntityConfiguration : IEntityTypeConfiguration<EmailVerificationCodeEntity>
+{
+    public void Configure(EntityTypeBuilder<EmailVerificationCodeEntity> builder)
+    {
+        // Property CodeHash
+        builder
+            .Property(i => i.CodeHash)
+            .IsRequired();
+
+        builder
+            .HasIndex(i => i.CodeHash)
+            .IsUnique();
+        
+        // Property NormalizedEmail
+        builder
+            .Property(i => i.NormalizedEmail)
+            .HasMaxLength(Constants.MaxLengthEmail)
+            .IsRequired();
     }
 }

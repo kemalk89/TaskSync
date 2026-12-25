@@ -27,6 +27,7 @@ using Microsoft.AspNetCore.Authentication;
 using TaskSync.BackgroundTasks;
 using TaskSync.Domain.Email;
 using TaskSync.Domain.Onboarding.StartOnboarding;
+using TaskSync.Domain.Workspace;
 using TaskSync.Hooks;
 using TaskSync.Infrastructure.Email;
 using TaskSync.Infrastructure.Onboarding;
@@ -96,6 +97,7 @@ try
     
     builder.Services.AddScoped<IUserService, UserService>();
     builder.Services.AddScoped<IUserRepository, UserRepository>();
+    builder.Services.AddScoped<IWorkspaceRepository, WorkspaceRepository>();
 
     builder.Services.AddScoped<ICurrentUserService, CurrentUserService>();
 
@@ -150,9 +152,7 @@ try
 
     builder.Services.AddAuthorization(options =>
     {
-        var authPolicy = new AuthorizationPolicyBuilder(
-                AuthSchemeNameService.AuthSchemeNameAuth0, 
-                IdentityConstants.BearerScheme)
+        var authPolicy = new AuthorizationPolicyBuilder( "DynamicAuthSchemeSelector")
             .RequireAuthenticatedUser()
             .Build();
         
