@@ -94,10 +94,18 @@ public class RegisterTest : BaseIntegrationTest
     [Fact]
     public async Task Register_ShouldReturnValidationProblem_WhenEmailIsMalformed()
     {
-        var response = await _client.PostAsJsonAsync("/register", new { Email = "not-an-email-address", Password = StrongPassword });
+        const string email = "not-an-email-address";
+
+        var response = await _client.PostAsJsonAsync("/api/v1/register", new
+        {
+            Email = email,
+            Password = StrongPassword,
+            VerificationCode = "not-used"
+        });
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.Contains("InvalidEmail", await GetValidationErrorCodesAsync(response));
+        Assert.Null(await FindUserByEmailAsync(email));
     }
 
     [Fact]
@@ -145,6 +153,11 @@ public class RegisterTest : BaseIntegrationTest
     private static async Task<string[]> GetValidationErrorCodesAsync(HttpResponseMessage response)
     {
         using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        if (document.RootElement.ValueKind == JsonValueKind.Array)
+        {
+            return [.. document.RootElement.EnumerateArray().Select(error => error.GetProperty("code").GetString()!)];
+        }
+
         return [.. document.RootElement.GetProperty("errors").EnumerateObject().Select(property => property.Name)];
     }
 

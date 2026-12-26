@@ -1,3 +1,5 @@
+using System.ComponentModel.DataAnnotations;
+
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -38,6 +40,18 @@ public class RegisterController : ControllerBase
             || string.IsNullOrWhiteSpace(command.VerificationCode))
         {
             return BadRequest($"Cannot register user. The {nameof(command.Email)}, {nameof(command.Password)}, or {nameof(command.VerificationCode)} is missing.");
+        }
+
+        if (!new EmailAddressAttribute().IsValid(command.Email))
+        {
+            return BadRequest(new[]
+            {
+                new IdentityError
+                {
+                    Code = "InvalidEmail",
+                    Description = "Email is invalid."
+                }
+            });
         }
         
         var codes = await _emailVerificationCodeRepository.FindVerificationCodesAsync(command.Email, cancellationToken);
