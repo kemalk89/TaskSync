@@ -53,6 +53,27 @@ public class RegisterController : ControllerBase
                 }
             });
         }
+
+        var userEntity = new UserEntity
+        {
+            Email = command.Email,
+            UserName = command.Email
+        };
+
+        var passwordValidationErrors = new List<IdentityError>();
+        foreach (var passwordValidator in _userManager.PasswordValidators)
+        {
+            var validationResult = await passwordValidator.ValidateAsync(_userManager, userEntity, command.Password);
+            if (!validationResult.Succeeded)
+            {
+                passwordValidationErrors.AddRange(validationResult.Errors);
+            }
+        }
+
+        if (passwordValidationErrors.Count > 0)
+        {
+            return BadRequest(passwordValidationErrors);
+        }
         
         var codes = await _emailVerificationCodeRepository.FindVerificationCodesAsync(command.Email, cancellationToken);
         if (codes.Count == 0)
@@ -85,12 +106,6 @@ public class RegisterController : ControllerBase
         // Cleanup email verification codes
         await _emailVerificationCodeRepository.DeleteVerificationCodesAsync(command.Email,  cancellationToken);
 
-        var userEntity = new UserEntity
-        {
-            Email = command.Email,
-            UserName = command.Email
-        };
-        
         userEntity.PasswordHash = _userManager.PasswordHasher.HashPassword(userEntity, command.Password);
         var createUserResult = await _userManager.CreateAsync(userEntity);
         if (createUserResult.Succeeded)

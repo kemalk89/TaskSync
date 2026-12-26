@@ -113,7 +113,12 @@ public class RegisterTest : BaseIntegrationTest
     {
         var email = UniqueEmail();
 
-        var response = await _client.PostAsJsonAsync("/register", new { Email = email, Password = "123" });
+        var response = await _client.PostAsJsonAsync("/api/v1/register", new
+        {
+            Email = email,
+            Password = "123",
+            VerificationCode = "not-used"
+        });
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.Contains("PasswordTooShort", await GetValidationErrorCodesAsync(response));
