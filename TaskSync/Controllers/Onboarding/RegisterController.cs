@@ -100,7 +100,14 @@ public class RegisterController : ControllerBase
         var user = await _userManager.FindByEmailAsync(command.Email);
         if (user != null)
         {
-            return BadRequest("Cannot register user. User already exists.");
+            return BadRequest(new[]
+            {
+                new IdentityError
+                {
+                    Code = "DuplicateEmail",
+                    Description = "User already exists."
+                }
+            });
         }
         
         // Cleanup email verification codes

@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 using TaskSync.Controllers.Onboarding;
+using TaskSync.Domain.Onboarding.StartOnboarding;
 using TaskSync.Infrastructure;
 using TaskSync.Infrastructure.Entities;
 
@@ -131,16 +132,26 @@ public class RegisterTest : BaseIntegrationTest
     public async Task Register_ShouldReturnValidationProblem_WhenEmailIsAlreadyRegistered()
     {
         var email = UniqueEmail();
+        var firstVerificationCode = await CreateVerifiedEmailVerificationCodeAsync(email);
 
-        var firstRegistration = await _client.PostAsJsonAsync("/register", new { Email = email, Password = StrongPassword });
-        Assert.Equal(HttpStatusCode.OK, firstRegistration.StatusCode);
+        var firstRegistration = await _client.PostAsJsonAsync("/api/v1/register", new
+        {
+            Email = email,
+            Password = StrongPassword,
+            VerificationCode = firstVerificationCode
+        });
+        Assert.Equal(HttpStatusCode.Created, firstRegistration.StatusCode);
 
-        var secondRegistration = await _client.PostAsJsonAsync("/register", new { Email = email, Password = StrongPassword });
+        var secondVerificationCode = await CreateVerifiedEmailVerificationCodeAsync(email);
+        var secondRegistration = await _client.PostAsJsonAsync("/api/v1/register", new
+        {
+            Email = email,
+            Password = StrongPassword,
+            VerificationCode = secondVerificationCode
+        });
 
         Assert.Equal(HttpStatusCode.BadRequest, secondRegistration.StatusCode);
-        // since the identity API uses the email as user name, the duplicate is reported by the
-        // username validator (unless email uniqueness is enforced separately)
-        Assert.Contains(await GetValidationErrorCodesAsync(secondRegistration), code => code is "DuplicateUserName" or "DuplicateEmail");
+        Assert.Contains("DuplicateEmail", await GetValidationErrorCodesAsync(secondRegistration));
 
         // the user must not have been registered a second time
         Assert.Equal(1, await CountUsersByEmailAsync(email));
@@ -164,6 +175,17 @@ public class RegisterTest : BaseIntegrationTest
         }
 
         return [.. document.RootElement.GetProperty("errors").EnumerateObject().Select(property => property.Name)];
+    }
+
+    private async Task<string> CreateVerifiedEmailVerificationCodeAsync(string email)
+    {
+        using var scope = _factory.Services.CreateScope();
+        var repository = scope.ServiceProvider.GetRequiredService<IEmailVerificationCodeRepository>();
+        var code = await repository.GenerateCodeAsync(email, CancellationToken.None);
+        var lastCode = (await repository.FindVerificationCodesAsync(email, CancellationToken.None)).Last();
+
+        Assert.Equal(1, await repository.VerifyCode(lastCode.Id, CancellationToken.None));
+        return code;
     }
 
     private async Task<UserEntity?> FindUserByEmailAsync(string email)
