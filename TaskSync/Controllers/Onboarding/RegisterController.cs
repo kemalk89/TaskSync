@@ -3,7 +3,6 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 
 using TaskSync.Domain.Onboarding.StartOnboarding;
-using TaskSync.Domain.User;
 using TaskSync.Infrastructure.Entities;
 
 namespace TaskSync.Controllers.Onboarding;
@@ -28,7 +27,6 @@ public class RegisterController : ControllerBase
 
     /// <summary>
     /// Before a user can register the email verification code must be verified.
-    /// First registered user will become the admin.
     /// </summary>
     [HttpPost]
     public async Task<ActionResult> Start([FromBody] RegisterRequest command,
@@ -68,7 +66,6 @@ public class RegisterController : ControllerBase
         // Cleanup email verification codes
         await _emailVerificationCodeRepository.DeleteVerificationCodesAsync(command.Email,  cancellationToken);
 
-        // Transaction: Create the user and assign role
         var userEntity = new UserEntity
         {
             Email = command.Email
@@ -76,7 +73,6 @@ public class RegisterController : ControllerBase
         
         userEntity.PasswordHash = _userManager.PasswordHasher.HashPassword(userEntity, command.Password);
         await _userManager.CreateAsync(userEntity);
-        await _userManager.AddToRoleAsync(userEntity, Constants.Roles.RoleAdmin);
         
         return NoContent();
     }
