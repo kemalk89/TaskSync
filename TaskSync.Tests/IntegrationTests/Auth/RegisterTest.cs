@@ -5,6 +5,7 @@ using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
+using TaskSync.Controllers.Onboarding;
 using TaskSync.Infrastructure;
 using TaskSync.Infrastructure.Entities;
 
@@ -21,23 +22,73 @@ public class RegisterTest : BaseIntegrationTest
     {
     }
 
+    /// <summary>
+    /// The /register endpoint provided by ASP.NET Core Identity has been replaced by a custom one.
+    /// </summary>
     [Fact]
-    public async Task Register_ShouldCreateNewUser_WhenCredentialsAreValid()
+    public async Task RegisterEndpointProvidedByIdentity_ShouldBeDisabled()
     {
         var email = UniqueEmail();
 
         var response = await _client.PostAsJsonAsync("/register", new { Email = email, Password = StrongPassword });
+        
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
 
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    [Fact]
+    public async Task Register_ShouldCreateNewUser()
+    {
+        var email = UniqueEmail();
+        
+        // Start onboarding to receive an email verification code
+        var responseStartOnboarding = await _client.PostAsJsonAsync("/api/v1/onboarding", new
+        {
+            Email = email
+        });
+        
+        Assert.Equal(HttpStatusCode.NoContent, responseStartOnboarding.StatusCode);
+
+        // Grab the email verification code
+        var responseCode = await _client.GetFromJsonAsync<EmailVerificationCodeResponse>("/api/v1/onboarding/verification-code");
+        
+        // Verify the code
+        var responseVerifyCode = await _client.PostAsJsonAsync("/api/v1/onboarding/code-verification", new
+        {
+            Email = email, responseCode?.Code
+        });
+        
+        Assert.Equal(HttpStatusCode.NoContent, responseVerifyCode.StatusCode);
+        
+        // Interim check: Login should fail at this moment because registration not completed yet
+        var responseLogin = await _client.PostAsJsonAsync("/login", new
+        {
+            Email = email, Password = StrongPassword
+        });
+        Assert.Equal(HttpStatusCode.Unauthorized, responseLogin.StatusCode);
+        
+        // Now complete registration
+        var response = await _client.PostAsJsonAsync("/api/v1/register", new
+        {
+            Email = email, Password = StrongPassword, VerificationCode = responseCode?.Code
+        });
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
 
         var user = await FindUserByEmailAsync(email);
         Assert.NotNull(user);
         Assert.Equal(email, user.Email);
-        // the identity API uses the email address as user name
+        // the identity API uses the email address as username
         Assert.Equal(email, user.UserName);
         Assert.False(user.EmailConfirmed);
         // the password must never be stored in plain text
         Assert.False(string.IsNullOrEmpty(user.PasswordHash));
+        
+        // Now try to login again -> this time it should work
+        responseLogin = await _client.PostAsJsonAsync("/login", new
+        {
+            Email = email, Password = StrongPassword
+        });
+        Assert.Equal(HttpStatusCode.OK, responseLogin.StatusCode);
     }
 
     [Fact]

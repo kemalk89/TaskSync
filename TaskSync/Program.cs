@@ -201,7 +201,12 @@ try
         name: "default",
         pattern: "{controller}/{action=Index}/{id?}");
 
-    app.MapIdentityApi<UserEntity>();
+    // Keep ASP.NET Core Identity endpoints, but disconnect /register because the app provides a custom register endpoint
+    app.MapIdentityApi<UserEntity>()
+        .AddEndpointFilter(async (context, next) =>
+            context.HttpContext.Request.Path.StartsWithSegments("/register")
+                ? Results.NotFound()
+                : await next(context));
     
     app.UseExceptionHandler(
         exceptionHandlerApp => exceptionHandlerApp.Run(

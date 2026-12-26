@@ -73,13 +73,18 @@ public class RegisterController : ControllerBase
 
         var userEntity = new UserEntity
         {
-            Email = command.Email
+            Email = command.Email,
+            UserName = command.Email
         };
         
         userEntity.PasswordHash = _userManager.PasswordHasher.HashPassword(userEntity, command.Password);
-        await _userManager.CreateAsync(userEntity);
-        
-        return NoContent();
+        var createUserResult = await _userManager.CreateAsync(userEntity);
+        if (createUserResult.Succeeded)
+        {
+            return Created();
+        }
+
+        return BadRequest(createUserResult.Errors);
     }
 }
 
