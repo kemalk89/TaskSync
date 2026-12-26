@@ -51,10 +51,15 @@ public class RegisterController : ControllerBase
         {
             return BadRequest("Cannot register user. The given code does not match the code used to verify email address.");
         }
-
+        
         if (lastCode.HasExpired(DateTime.UtcNow))
         {
             return BadRequest("Cannot register user. The given code has expired.");
+        }
+
+        if (!lastCode.IsVerified)
+        {
+            return BadRequest("Cannot register user. The given code is not verified.");
         }
         
         var user = await _userManager.FindByEmailAsync(command.Email);

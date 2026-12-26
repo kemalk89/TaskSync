@@ -9,4 +9,4 @@ However, the `/register` endpoint of ASP.NET Core Identity doesn't offer an exte
 
 ## Solution
 The solution is to implement a custom register endpoint. Additionally, disconnect the `/register` endpoint provided by
-ASP.NET Core Identity.
+ASP.NET Core Identity so the email verification step cannot be bypassed by calling it directly.
