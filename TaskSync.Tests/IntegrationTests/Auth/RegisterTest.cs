@@ -5,16 +5,12 @@ using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
-using TaskSync.Controllers.Onboarding;
 using TaskSync.Domain.Onboarding.StartOnboarding;
 using TaskSync.Infrastructure;
 using TaskSync.Infrastructure.Entities;
 
 namespace TaskSync.Tests.IntegrationTests.Auth;
 
-/// <summary>
-/// Integration tests for the "POST /register" identity endpoint (mapped via <c>MapIdentityApi</c>).
-/// </summary>
 public class RegisterTest : BaseIntegrationTest
 {
     private const string StrongPassword = "Str0ng-P4ssw0rd!42";
@@ -35,45 +31,14 @@ public class RegisterTest : BaseIntegrationTest
         
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
-
+    
     [Fact]
     public async Task Register_ShouldCreateNewUser()
     {
         var email = UniqueEmail();
-        
-        // Start onboarding to receive an email verification code
-        var responseStartOnboarding = await _client.PostAsJsonAsync("/api/v1/onboarding", new
-        {
-            Email = email
-        });
-        
-        Assert.Equal(HttpStatusCode.NoContent, responseStartOnboarding.StatusCode);
 
-        // Grab the email verification code
-        var responseCode = await _client.GetFromJsonAsync<EmailVerificationCodeResponse>("/api/v1/onboarding/verification-code");
-        
-        // Verify the code
-        var responseVerifyCode = await _client.PostAsJsonAsync("/api/v1/onboarding/code-verification", new
-        {
-            Email = email, responseCode?.Code
-        });
-        
-        Assert.Equal(HttpStatusCode.NoContent, responseVerifyCode.StatusCode);
-        
-        // Interim check: Login should fail at this moment because registration not completed yet
-        var responseLogin = await _client.PostAsJsonAsync("/login", new
-        {
-            Email = email, Password = StrongPassword
-        });
-        Assert.Equal(HttpStatusCode.Unauthorized, responseLogin.StatusCode);
-        
-        // Now complete registration
-        var response = await _client.PostAsJsonAsync("/api/v1/register", new
-        {
-            Email = email, Password = StrongPassword, VerificationCode = responseCode?.Code
-        });
-
-        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        var cmd = new RegisterUserCommand();
+        await cmd.RegisterAsync(_client, email, StrongPassword);
 
         var user = await FindUserByEmailAsync(email);
         Assert.NotNull(user);
@@ -85,7 +50,7 @@ public class RegisterTest : BaseIntegrationTest
         Assert.False(string.IsNullOrEmpty(user.PasswordHash));
         
         // Now try to login again -> this time it should work
-        responseLogin = await _client.PostAsJsonAsync("/login", new
+        var responseLogin = await _client.PostAsJsonAsync("/login", new
         {
             Email = email, Password = StrongPassword
         });

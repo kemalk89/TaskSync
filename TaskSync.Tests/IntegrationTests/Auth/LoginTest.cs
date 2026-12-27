@@ -108,10 +108,10 @@ public class LoginTest : BaseIntegrationTest
     private async Task<string> RegisterUserAsync()
     {
         var email = UniqueEmail();
-
-        var response = await _client.PostAsJsonAsync("/register", new { Email = email, Password });
-
-        Assert.True(response.IsSuccessStatusCode, $"precondition failed: could not register user ({(int)response.StatusCode} {response.ReasonPhrase})");
+        
+        var cmd = new RegisterUserCommand();
+        await cmd.RegisterAsync(_client, email, Password);
+        
         return email;
     }
 
