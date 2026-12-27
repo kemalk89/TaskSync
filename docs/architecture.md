@@ -1,0 +1,1 @@
+- Domain Layer always returns a `Result<T>`

@@ -11,6 +11,9 @@ public class Result<T>
 {
     public bool Success { get; }
     public T? Value { get; }
+    /// <summary>
+    /// The Result Error Code.
+    /// </summary>
     public string Error { get; }
 
     public string[] ErrorDetails { get; init; } = [];

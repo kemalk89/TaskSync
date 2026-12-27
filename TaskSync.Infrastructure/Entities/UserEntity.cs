@@ -1,4 +1,6 @@
 using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 using TaskSync.Domain.User;
 
@@ -40,5 +42,35 @@ public class UserEntity : IdentityUser, IAuditedEntity
         ExternalUserId = user.ExternalUserId;
         SelectedLanguage = user.SelectedLanguage;
         ModifiedDate = DateTimeOffset.UtcNow;
+    }
+}
+
+public class UserEntityConfiguration : IEntityTypeConfiguration<UserEntity>
+{
+    public void Configure(EntityTypeBuilder<UserEntity> builder)
+    {
+        builder
+            .HasMany<ProjectMemberEntity>()
+            .WithOne()
+            .HasForeignKey(e => e.UserId)
+            .IsRequired(false);
+
+        // Property Email
+        builder
+            .HasIndex(u => u.Email)
+            .IsUnique();
+
+        builder
+            .Property(i => i.Email)
+            .HasMaxLength(Constants.MaxLengthEmail);
+        
+        // Property NormalizedEmail
+        builder
+            .HasIndex(u => u.NormalizedEmail)
+            .IsUnique();
+        
+        builder
+            .Property(i => i.NormalizedEmail)
+            .HasMaxLength(Constants.MaxLengthEmail);
     }
 }

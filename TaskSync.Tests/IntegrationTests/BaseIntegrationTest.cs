@@ -119,4 +119,22 @@ public class BaseIntegrationTest : IClassFixture<IntegrationTestWebAppFactory>
         db.AddRange(entities);
         await db.SaveChangesAsync();
     }
+
+    /// <summary>
+    /// Execute a database operation. Example:
+    /// <code>
+    /// var id = 100;
+    /// var result = await RunDatabaseOperationAsync(dbContext =>
+    /// {
+    ///     return dbContext.AnyEntity.Where(i => i.Id == id).ToListAsync();
+    /// });
+    /// </code>
+    /// </summary>
+    protected async Task<T> RunDatabaseOperationAsync<T>(Func<DatabaseContext, Task<T>> operation)
+    {
+        using var scope = _factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<DatabaseContext>();
+        var result = await operation(db);
+        return result;
+    }
 }

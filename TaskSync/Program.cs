@@ -24,9 +24,13 @@ using TaskSync.Extensions;
 using TaskSync.Infrastructure.Entities;
 using Microsoft.AspNetCore.Authentication;
 
+using TaskSync.BackgroundTasks;
 using TaskSync.Domain.Email;
+using TaskSync.Domain.Onboarding.StartOnboarding;
+using TaskSync.Domain.Workspace;
 using TaskSync.Hooks;
 using TaskSync.Infrastructure.Email;
+using TaskSync.Infrastructure.Onboarding;
 
 var configuration = new ConfigurationBuilder()
     .SetBasePath(Directory.GetCurrentDirectory())
@@ -93,10 +97,12 @@ try
     
     builder.Services.AddScoped<IUserService, UserService>();
     builder.Services.AddScoped<IUserRepository, UserRepository>();
+    builder.Services.AddScoped<IWorkspaceRepository, WorkspaceRepository>();
 
     builder.Services.AddScoped<ICurrentUserService, CurrentUserService>();
 
     builder.Services.AddScoped<IPasswordHasher<UserEntity>, PasswordHasher<UserEntity>>();
+    builder.Services.AddScoped<IEmailVerificationCodeRepository, EmailVerificationCodeRepository>();
     
     builder.Services.AddValidatorsFromAssemblyContaining<CreateProjectCommandValidator>();
     builder.Services.AddCommandHandlersFromAssemblyContaining<QueryProjectCommandHandler>();
@@ -146,9 +152,7 @@ try
 
     builder.Services.AddAuthorization(options =>
     {
-        var authPolicy = new AuthorizationPolicyBuilder(
-                AuthSchemeNameService.AuthSchemeNameAuth0, 
-                IdentityConstants.BearerScheme)
+        var authPolicy = new AuthorizationPolicyBuilder( "DynamicAuthSchemeSelector")
             .RequireAuthenticatedUser()
             .Build();
         
@@ -164,6 +168,9 @@ try
     {
         // Later, add here actual email sender service
     }
+    
+    builder.Services.AddHostedService<EmailVerificationCodeCleanupBackgroundService>();
+    
     // end: dependency injection
     ////////////////////////////////////////////////////////////////
 
@@ -194,7 +201,12 @@ try
         name: "default",
         pattern: "{controller}/{action=Index}/{id?}");
 
-    app.MapIdentityApi<UserEntity>();
+    // Keep ASP.NET Core Identity endpoints, but disconnect /register because the app provides a custom register endpoint
+    app.MapIdentityApi<UserEntity>()
+        .AddEndpointFilter(async (context, next) =>
+            context.HttpContext.Request.Path.StartsWithSegments("/register")
+                ? Results.NotFound()
+                : await next(context));
     
     app.UseExceptionHandler(
         exceptionHandlerApp => exceptionHandlerApp.Run(
