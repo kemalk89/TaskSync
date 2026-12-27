@@ -37,8 +37,7 @@ public class RegisterTest : BaseIntegrationTest
     {
         var email = UniqueEmail();
 
-        var cmd = new RegisterUserCommand();
-        await cmd.RegisterAsync(_client, email, StrongPassword);
+        await RegisterUserCommand.RegisterAsync(_client, email, StrongPassword);
 
         var user = await FindUserByEmailAsync(email);
         Assert.NotNull(user);

@@ -109,8 +109,7 @@ public class LoginTest : BaseIntegrationTest
     {
         var email = UniqueEmail();
         
-        var cmd = new RegisterUserCommand();
-        await cmd.RegisterAsync(_client, email, Password);
+        await RegisterUserCommand.RegisterAsync(_client, email, Password);
         
         return email;
     }

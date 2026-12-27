@@ -78,7 +78,7 @@ dotnet build TaskSync.sln
 # Testing
 ### Unit Tests
 ```sh
-dotnet test
+dotnet test -e ASPNETCORE_ENVIRONMENT=Development
 ```
 
 If you are using podman and tests are not starting due to `Failed to connect to Docker endpoint at 'unix:///var/run/docker.sock'`

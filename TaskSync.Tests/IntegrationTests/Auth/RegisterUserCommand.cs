@@ -7,7 +7,7 @@ namespace TaskSync.Tests.IntegrationTests.Auth;
 
 public class RegisterUserCommand
 {
-    public async Task RegisterAsync(HttpClient client, string email, string password)
+    public static async Task RegisterAsync(HttpClient client, string email, string password)
     {
         // Start onboarding to receive an email verification code
         var responseStartOnboarding = await client.PostAsJsonAsync("/api/v1/onboarding", new

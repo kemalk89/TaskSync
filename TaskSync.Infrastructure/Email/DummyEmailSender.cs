@@ -59,18 +59,19 @@ public class DummyEmailSender : IEmailSender
         return ExtractVerificationCode(content);
     }
 
-    private string GetEmailHash(string email)
+    private static string GetEmailHash(string email)
     {
         var normalizedEmail = email.Trim().ToUpperInvariant();
         return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(normalizedEmail)));
     }
 
-    private string ExtractVerificationCode(string htmlBody)
+    private static string ExtractVerificationCode(string htmlBody)
     {
         var match = Regex.Match(
             htmlBody,
             @"<code\b[^>]*>\s*(?<code>[^<]+?)\s*</code>",
-            RegexOptions.IgnoreCase | RegexOptions.Singleline);
+            RegexOptions.IgnoreCase | RegexOptions.Singleline,
+            TimeSpan.FromMilliseconds(100));
 
         if (!match.Success)
         {

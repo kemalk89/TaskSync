@@ -102,7 +102,7 @@ public class EmailVerificationCodeRepository : IEmailVerificationCodeRepository
         return updatedRows;
     }
 
-    private string NormalizeEmail(string email)
+    private static string NormalizeEmail(string email)
     {
         return email.Trim().ToUpperInvariant();
     }
