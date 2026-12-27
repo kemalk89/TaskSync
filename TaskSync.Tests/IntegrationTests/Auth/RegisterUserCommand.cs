@@ -1,7 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 
-using TaskSync.Controllers.Onboarding;
+using TaskSync.Infrastructure.Email;
 
 namespace TaskSync.Tests.IntegrationTests.Auth;
 
@@ -18,12 +18,13 @@ public class RegisterUserCommand
         Assert.Equal(HttpStatusCode.NoContent, responseStartOnboarding.StatusCode);
 
         // Grab the email verification code
-        var responseCode = await client.GetFromJsonAsync<EmailVerificationCodeResponse>("/api/v1/onboarding/verification-code");
+        var dummyEmailSender = new DummyEmailSender();
+        var verificationCode = await dummyEmailSender.GetLatestVerificationCodeAsync(email);
         
         // Verify the code
         var responseVerifyCode = await client.PostAsJsonAsync("/api/v1/onboarding/code-verification", new
         {
-            Email = email, responseCode?.Code
+            Email = email, Code = verificationCode
         });
         
         Assert.Equal(HttpStatusCode.NoContent, responseVerifyCode.StatusCode);
@@ -38,7 +39,7 @@ public class RegisterUserCommand
         // Now complete registration
         var response = await client.PostAsJsonAsync("/api/v1/register", new
         {
-            Email = email, Password = password, VerificationCode = responseCode?.Code
+            Email = email, Password = password, VerificationCode = verificationCode
         });
 
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);

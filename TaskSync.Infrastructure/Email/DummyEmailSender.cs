@@ -1,4 +1,6 @@
 using System.Net;
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.RegularExpressions;
 
 using TaskSync.Domain.Email;
@@ -13,16 +15,29 @@ public class DummyEmailSender : IEmailSender
     /// open ~/Library/Application\ Support/task-sync/emails 
     /// </code>
     /// </summary>
-    private readonly string _directoryPath = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "task-sync",
-        "emails");
+    private readonly string _directoryPath;
+
+    public DummyEmailSender()
+    {
+        if (!IsNonProduction())
+        {
+            throw new InvalidOperationException($"{nameof(DummyEmailSender)} is only allowed in Development or Test.");   
+        }
+
+        var root = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+        if (string.IsNullOrWhiteSpace(root))
+        {
+            throw new InvalidOperationException("No local application data folder.");
+        }
+
+        _directoryPath = Path.Combine(root, "task-sync", "emails");
+    }
 
     public Task SendAsync(EmailMessage email)
     {
-        var fileName = $"{DateTime.UtcNow:yyyyMMdd_HHmmss_fff}.html";
+        var fileName = $"{DateTime.UtcNow:yyyyMMdd_HHmmss_fff}_{GetEmailHash(email.To)}.html";
         Directory.CreateDirectory(_directoryPath);
-        File.WriteAllText($"{_directoryPath}/{fileName}", email.Body);
+        File.WriteAllText(Path.Combine(_directoryPath, fileName), email.Body);
 
         return Task.CompletedTask;
     }
@@ -30,19 +45,26 @@ public class DummyEmailSender : IEmailSender
     /// <summary>
     /// This method is only intended for development / test environment.
     /// </summary>
-    public async Task<string> GetLatestVerificationCodeAsync()
+    public async Task<string> GetLatestVerificationCodeAsync(string? email = null)
     {
+        var searchPattern = email == null ? "*" : $"*_{GetEmailHash(email)}.html";
         var latestFile = new DirectoryInfo(_directoryPath)
-                             .EnumerateFiles("*", SearchOption.TopDirectoryOnly)
-                             .OrderByDescending(f => f.LastWriteTimeUtc)
+                             .EnumerateFiles(searchPattern, SearchOption.TopDirectoryOnly)
+                             .OrderByDescending(file => file.LastWriteTimeUtc)
                              .FirstOrDefault()
-                         ?? throw new FileNotFoundException("No files found in the solution root directory.");
-
+                         ?? throw new FileNotFoundException("No matching email files found.");
+    
         string content = await File.ReadAllTextAsync(latestFile.FullName);
         
         return ExtractVerificationCode(content);
     }
-    
+
+    private string GetEmailHash(string email)
+    {
+        var normalizedEmail = email.Trim().ToUpperInvariant();
+        return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(normalizedEmail)));
+    }
+
     private string ExtractVerificationCode(string htmlBody)
     {
         var match = Regex.Match(
@@ -56,5 +78,17 @@ public class DummyEmailSender : IEmailSender
         }
 
         return WebUtility.HtmlDecode(match.Groups["code"].Value).Trim();
+    }
+
+    private static bool IsNonProduction()
+    {
+        var env = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT")
+                  ?? Environment.GetEnvironmentVariable("DOTNET_ENVIRONMENT");
+        
+        var nonProd =
+            string.Equals(env, "Development", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(env, "Test", StringComparison.OrdinalIgnoreCase);
+
+        return nonProd;
     }
 }

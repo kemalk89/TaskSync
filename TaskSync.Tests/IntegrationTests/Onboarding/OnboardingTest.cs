@@ -20,7 +20,7 @@ public class OnboardingTest : BaseIntegrationTest
         var response = await StartOnboardingProcessAsync(email);
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
         
-        var code = await GetLatestVerificationCodeAsync();
+        var code = await GetLatestVerificationCodeAsync(email);
         Assert.NotEmpty(code);
 
         var responseCodeVerification = await VerifyCodeAsync(email, code);
@@ -48,7 +48,7 @@ public class OnboardingTest : BaseIntegrationTest
         var response = await StartOnboardingProcessAsync(email);
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
         
-        var code = await GetLatestVerificationCodeAsync();
+        var code = await GetLatestVerificationCodeAsync(email);
         Assert.NotEmpty(code);
 
         var responseCodeVerification = await VerifyCodeAsync(email, code);
@@ -68,7 +68,7 @@ public class OnboardingTest : BaseIntegrationTest
         const string email = "any-user-3@tasksync.test";
         await StartOnboardingProcessAsync(email);
         
-        var oldCode = await GetLatestVerificationCodeAsync();
+        var oldCode = await GetLatestVerificationCodeAsync(email);
         Assert.NotEmpty(oldCode);
 
         // Trigger new onboarding so new code generated
@@ -126,10 +126,10 @@ public class OnboardingTest : BaseIntegrationTest
         return response;
     }
 
-    private async Task<string> GetLatestVerificationCodeAsync()
+    private static async Task<string> GetLatestVerificationCodeAsync(string email)
     {
         // in tests, we don't have access to real email service -> using DummyEmailSender
         var dummyEmailSender = new DummyEmailSender();
-        return await dummyEmailSender.GetLatestVerificationCodeAsync();
+        return await dummyEmailSender.GetLatestVerificationCodeAsync(email);
     }
 }
