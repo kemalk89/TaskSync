@@ -24,13 +24,16 @@ public class DummyEmailSender : IEmailSender
             throw new InvalidOperationException($"{nameof(DummyEmailSender)} is only allowed in Development or Test.");   
         }
 
-        var root = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+        var root = Environment.GetFolderPath(
+            Environment.SpecialFolder.LocalApplicationData,
+            Environment.SpecialFolderOption.Create);
         if (string.IsNullOrWhiteSpace(root))
         {
             throw new InvalidOperationException("No local application data folder.");
         }
 
         _directoryPath = Path.Combine(root, "task-sync", "emails");
+        Directory.CreateDirectory(_directoryPath);
     }
 
     public Task SendAsync(EmailMessage email)
