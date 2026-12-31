@@ -10,11 +10,12 @@ namespace TaskSync.Domain.Shared;
 public class Result<T>
 {
     public bool Success { get; }
-    public T? Value { get; }
+    public T? Value { get; set; }
+
     /// <summary>
     /// The Result Error Code.
     /// </summary>
-    public string Error { get; }
+    public string Error { get; } = string.Empty;
 
     public string[] ErrorDetails { get; init; } = [];
     
@@ -24,6 +25,11 @@ public class Result<T>
     /// </summary>
     public Dictionary<string, string>? ErrorPayload { get; init; }
 
+    public Result()
+    {
+        // Parameterless constructor used for deserialization in tests
+    }
+    
     private Result(bool success, T? value, string? error)
     {
         Success = success;

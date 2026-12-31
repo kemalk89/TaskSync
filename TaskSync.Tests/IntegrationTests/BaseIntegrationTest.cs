@@ -92,7 +92,10 @@ public class BaseIntegrationTest : IClassFixture<IntegrationTestWebAppFactory>
             else if (method == HttpMethod.Get)
             {
                 response = await _client.GetAsync(url);
-
+            }
+            else if (method == HttpMethod.Delete)
+            {
+                response = await _client.DeleteAsync(url);
             }
             else
             {

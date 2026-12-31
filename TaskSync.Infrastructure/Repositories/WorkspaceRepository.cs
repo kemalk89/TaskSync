@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using TaskSync.Domain.Shared;
 using TaskSync.Domain.Workspace;
 using TaskSync.Domain.Workspace.CreateWorkspace;
+using TaskSync.Domain.Workspace.DeleteWorkspace;
 using TaskSync.Infrastructure.Entities;
 
 namespace TaskSync.Infrastructure.Repositories;
@@ -63,5 +64,29 @@ public class WorkspaceRepository : IWorkspaceRepository
                 Name = m.Workspace.Name
             })
             .ToListAsync(cancellationToken);
+    }
+
+    public async Task<WorkspaceModel?> GetWorkspaceByIdAsync(int workspaceId, CancellationToken cancellationToken)
+    {
+        var workspace = await _dbContext.Workspaces
+            .AsNoTracking()
+            .Where(w => w.Id == workspaceId)
+            .Select(w => new WorkspaceModel
+            {
+                Id = w.Id,
+                Name = w.Name,
+                CreatedBy = w.CreatedBy
+            })
+            .SingleOrDefaultAsync(cancellationToken);
+
+        return workspace;
+    }
+
+    public async Task<int> DeleteWorkspaceAsync(DeleteWorkspaceCommand command, CancellationToken cancellationToken)
+    {
+        var deletedCount = await _dbContext.Workspaces
+            .Where(w => w.Id == command.Id)
+            .ExecuteDeleteAsync(cancellationToken);
+        return deletedCount;
     }
 }
